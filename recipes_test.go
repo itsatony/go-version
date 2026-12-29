@@ -11,10 +11,9 @@ import (
 
 var (
 	// makeRecipe is a make variable that computes the tree state, however it is assigned.
-	makeRecipe = regexp.MustCompile(`(?m)^((?:GIT_)?TREE_STATE)[ \t]*[:?+]*=[ \t]*(.*)$`)
+	makeRecipe = regexp.MustCompile(`(?m)^[ \t]*((?:GIT_)?TREE_STATE)[ \t]*[:?+]*=[ \t]*(.*)$`)
 	// stampedValue is what a published build command stamps; a trailing line continuation or closing quote is not part of it.
 	stampedValue = regexp.MustCompile(`(?m)go-version\.GitTreeState=(.*?)(?: \\|")?$`)
-	makeVariable = regexp.MustCompile(`^\$\((?:GIT_)?TREE_STATE\)$`)
 )
 
 // TestTreeStateRecipes runs every tree-state recipe we publish, make's with make. "Git could not be asked" must read as
@@ -36,18 +35,19 @@ func TestTreeStateRecipes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		before := len(recipes)
+		before, variables := len(recipes), map[string]bool{}
 		for _, m := range makeRecipe.FindAllStringSubmatch(string(src), -1) {
+			variables["$("+m[1]+")"] = true
 			mk := filepath.Join(t.TempDir(), "Makefile")
-			if err := os.WriteFile(mk, []byte(m[0]+"\nall:\n\t@echo $("+m[1]+")\n"), 0o600); err != nil {
+			if err := os.WriteFile(mk, []byte(strings.TrimSpace(m[0])+"\nall:\n\t@echo $("+m[1]+")\n"), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			recipes = append(recipes, recipe{file + ": " + m[0], []string{"make", "-s", "-f", mk}})
 		}
 		for _, m := range stampedValue.FindAllStringSubmatch(string(src), -1) {
 			switch {
-			case makeVariable.MatchString(m[1]):
-			case strings.HasPrefix(m[1], "$("):
+			case variables[m[1]]:
+			case strings.HasPrefix(m[1], "$(") && strings.Contains(m[1], " "):
 				recipes = append(recipes, recipe{file + ": " + m[1], []string{"sh", "-c", "echo " + m[1]}})
 			default:
 				t.Errorf("%s stamps %q without asking git", file, m[1])
