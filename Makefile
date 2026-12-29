@@ -8,7 +8,8 @@ GIT_COMMIT := $(shell git rev-parse HEAD 2>/dev/null || echo "dev")
 GIT_TAG := $(shell git describe --tags --always 2>/dev/null || echo "v0.0.0")
 BUILD_TIME := $(shell date -u '+%Y-%m-%dT%H:%M:%SZ')
 BUILD_USER := $(shell whoami)
-GIT_TREE_STATE := $(shell test -z "$$(git status --porcelain 2>/dev/null)" && echo clean || echo dirty)
+# git status failing (no .git/, no git binary) is "unknown", never "clean" (issues #1, #2).
+GIT_TREE_STATE := $(shell s=$$(git status --porcelain 2>/dev/null) && { test -z "$$s" && echo clean || echo dirty; } || echo unknown)
 
 # Build flags
 LDFLAGS := -s -w

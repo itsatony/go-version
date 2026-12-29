@@ -431,7 +431,7 @@ Inject git and build metadata at compile time using ldflags:
 go build -ldflags="\
   -X github.com/itsatony/go-version.GitCommit=$(git rev-parse HEAD) \
   -X github.com/itsatony/go-version.GitTag=$(git describe --tags --always) \
-  -X github.com/itsatony/go-version.GitTreeState=$(test -z "$(git status --porcelain)" && echo clean || echo dirty) \
+  -X github.com/itsatony/go-version.GitTreeState=$(s=$(git status --porcelain 2>/dev/null) && { test -z "$s" && echo clean || echo dirty; } || echo unknown) \
   -X github.com/itsatony/go-version.BuildTime=$(date -u '+%Y-%m-%dT%H:%M:%SZ') \
   -X github.com/itsatony/go-version.BuildUser=$(whoami)"
 ```
@@ -463,6 +463,8 @@ The state is resolved from the first source that can answer:
 
 Inject it in CI, where the module VCS stamp is usually absent (`-trimpath`,
 `CGO_ENABLED=0` container builds and `go build` from a tarball all drop it).
+The recipes above and below stamp `unknown` when `git status` itself fails: a
+builder image without `.git/` or without git must not claim a clean tree.
 
 ### Makefile Example
 
@@ -472,7 +474,7 @@ COMMIT := $(shell git rev-parse HEAD)
 BUILD_TIME := $(shell date -u '+%Y-%m-%dT%H:%M:%SZ')
 BUILD_USER := $(shell whoami)
 
-TREE_STATE := $(shell test -z "$$(git status --porcelain 2>/dev/null)" && echo clean || echo dirty)
+TREE_STATE := $(shell s=$$(git status --porcelain 2>/dev/null) && { test -z "$$s" && echo clean || echo dirty; } || echo unknown)
 
 LDFLAGS := -X github.com/itsatony/go-version.GitCommit=$(COMMIT)
 LDFLAGS += -X github.com/itsatony/go-version.GitTag=$(VERSION)
@@ -494,7 +496,7 @@ build:
     go build -ldflags="\
       -X github.com/itsatony/go-version.GitCommit=${{ github.sha }} \
       -X github.com/itsatony/go-version.GitTag=${{ github.ref_name }} \
-      -X github.com/itsatony/go-version.GitTreeState=clean \
+      -X github.com/itsatony/go-version.GitTreeState=$(s=$(git status --porcelain 2>/dev/null) && { test -z "$s" && echo clean || echo dirty; } || echo unknown) \
       -X github.com/itsatony/go-version.BuildTime=$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 ```
 

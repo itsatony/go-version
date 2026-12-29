@@ -34,9 +34,9 @@ var (
 	//
 	// Its zero value is DefaultGitTreeState ("unknown"), which doubles as the
 	// "nothing was injected" sentinel - see applyLdflagsGitInfo. Inject one of
-	// GitTreeStateClean or GitTreeStateDirty:
+	// GitTreeStateClean or GitTreeStateDirty, and "unknown" when git cannot say:
 	//
-	//	-X github.com/itsatony/go-version.GitTreeState=$(git status --porcelain | head -c1 | grep -q . && echo dirty || echo clean)
+	//	-X github.com/itsatony/go-version.GitTreeState=$(s=$(git status --porcelain 2>/dev/null) && { test -z "$s" && echo clean || echo dirty; } || echo unknown)
 	GitTreeState = DefaultGitTreeState
 
 	// BuildTime is the build timestamp, injected via ldflags
