@@ -496,7 +496,7 @@ build:
     go build -ldflags="\
       -X github.com/itsatony/go-version.GitCommit=${{ github.sha }} \
       -X github.com/itsatony/go-version.GitTag=${{ github.ref_name }} \
-      -X github.com/itsatony/go-version.GitTreeState=clean \
+      -X github.com/itsatony/go-version.GitTreeState=$(s=$(git status --porcelain 2>/dev/null) && { test -z "$s" && echo clean || echo dirty; } || echo unknown) \
       -X github.com/itsatony/go-version.BuildTime=$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 ```
 
