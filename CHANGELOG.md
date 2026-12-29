@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The documented build recipes stamped `clean` where git could not be asked** (no `.git/`, or no git in the builder
+  image): in the Makefile, in both README examples and in `GitTreeState`'s doc comment (#1, #2). They now stamp
+  `unknown` there. If you copied one of them, copy it again. `TestTreeStateRecipes` runs every recipe in a clean, a dirty
+  and a missing working copy.
+
 ## [1.1.0] - 2026-09-22
 
 ### ⚠️ BREAKING BEHAVIOUR CHANGE — read this before upgrading
